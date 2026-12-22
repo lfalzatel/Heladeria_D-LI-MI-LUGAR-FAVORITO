@@ -11,8 +11,13 @@ describe('fotos de insumos', () => {
     expect(getSupplyImage({ name: 'Azúcar pulverizada', imageUrl: null })).toBe('Images/supplies/azucar.jpg');
     expect(getSupplyImage({ name: 'Copa D’LI' })).toBe('Images/supplies/copa-dli.jpg');
   });
+  it('distingue tamaños y cucharas con el mismo nombre', () => {
+    expect(getSupplyImage({ name: 'Tapas 13 onzas' })).toBe('Images/supplies/tapa-13.jpg');
+    expect(getSupplyImage({ name: 'Cucharas pequeñas', category: 'Desechables' })).toBe('Images/supplies/cuchara-desechable-pequena.jpg');
+    expect(getSupplyImage({ name: 'Cucharas pequeñas', category: 'Cucharas Metálicas' })).toBe('Images/supplies/cuchara-metal-pequena.jpg');
+  });
   it('no pone la foto de otra cosa', () => {
-    for (const name of ['Polvo Fresa', 'Tapa oblea cuchareable', 'Vasos 7 ONZ', 'constructor', ''])
+    for (const name of ['Polvo de hornear', 'Tapa', 'Vasos 9 ONZ', 'constructor', ''])
       expect(getSupplyImage({ name })).toBe('');
   });
   it('todas las fotos existen y son livianas', () => {

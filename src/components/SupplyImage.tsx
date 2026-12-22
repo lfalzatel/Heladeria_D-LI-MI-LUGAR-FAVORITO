@@ -4,7 +4,7 @@ import { getSupplyImage } from '../utils/supplyImages';
 
 /** Foto del insumo; si no tiene (o no carga) muestra lo que venga en `children`, normalmente un ícono. */
 export function SupplyImage({ supply, children }: {
-  supply: { name?: string; imageUrl?: string | null };
+  supply: { name?: string; category?: string; imageUrl?: string | null };
   children?: React.ReactNode;
 }) {
   const src = getSupplyImage(supply);

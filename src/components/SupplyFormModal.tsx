@@ -203,6 +203,7 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
               <div className="flex items-center gap-3">
               <SupplyImageUploader
                 name={name}
+                category={isCustomCategory ? customCategory : category}
                 imageUrl={imageUrl}
                 onChange={setImageUrl}
               />
