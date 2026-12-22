@@ -119,4 +119,5 @@ export interface Supply {
   consumptionUnit?: string;
   notes?: string;
   isVirtual?: boolean;
+  imageUrl?: string | null;
 }

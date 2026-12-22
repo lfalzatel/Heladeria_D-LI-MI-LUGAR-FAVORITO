@@ -4,6 +4,7 @@ import { X, Save, Package, Ghost } from 'lucide-react';
 import { Supply } from '../types';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
+import { SupplyImageUploader } from './SupplyImageUploader';
 
 interface SupplyFormModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
   const mergedCategories = Array.from(new Set([...CATEGORIES, ...existingCategories]));
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [category, setCategory] = useState(mergedCategories[0]);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [customCategory, setCustomCategory] = useState('');
@@ -40,6 +42,7 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
     if (isOpen) {
       if (supplyToEdit) {
         setName(supplyToEdit.name);
+        setImageUrl(supplyToEdit.imageUrl || '');
         const editCat = supplyToEdit.category || mergedCategories[0];
         if (mergedCategories.includes(editCat)) {
           setCategory(editCat);
@@ -76,6 +79,7 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
         setVirtualPrice(supplyToEdit.lastPurchasePrice || '');
       } else {
         setName('');
+        setImageUrl('');
         setCategory(mergedCategories[0]);
         setIsCustomCategory(false);
         setCustomCategory('');
@@ -108,6 +112,7 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
 
       const data: Partial<Supply> = {
         name: name.trim(),
+        imageUrl: imageUrl || null,
         category: finalCategory,
         unit, // we are mapping this to the UI
         minLimit: finalMinLimit,
@@ -195,14 +200,21 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
             {/* Fila 1: Nombre del Insumo */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-secondary"> Nombre del Insumo *</label>
+              <div className="flex items-center gap-3">
+              <SupplyImageUploader
+                name={name}
+                imageUrl={imageUrl}
+                onChange={setImageUrl}
+              />
               <input
                 type="text"
                 required
                 placeholder="Ej. Vasos 7 Onzas"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 h-11 bg-surface-container rounded-xl border-none outline-none focus:ring-2 focus:ring-primary transition-all font-bold text-on-surface text-sm"
+                className="flex-1 min-w-0 px-3.5 h-11 bg-surface-container rounded-xl border-none outline-none focus:ring-2 focus:ring-primary transition-all font-bold text-on-surface text-sm"
               />
+              </div>
             </div>
             
             {/* Fila 2: Categoría + Unidad de Compra (2 Columnas) */}
@@ -292,7 +304,6 @@ export default function SupplyFormModal({ isOpen, onClose, supplyToEdit, existin
                   <input
                     type="number"
                     required
-                    min={0}
                     step="any"
                     value={currentStock}
                     onChange={(e) => setCurrentStock(e.target.value)}

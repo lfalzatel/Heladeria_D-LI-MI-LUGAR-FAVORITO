@@ -4,6 +4,7 @@ import { X, Search, ShoppingCart, Package, Plus, Minus, Trash2, AlertTriangle, C
 import { cn, formatCurrency } from '../lib/utils';
 import { useProvidersStore } from '../stores/useProvidersStore';
 import confetti from 'canvas-confetti';
+import { SupplyImage } from './SupplyImage';
 
 export interface Supply { 
   id: string; 
@@ -12,6 +13,7 @@ export interface Supply {
   unit: string; 
   minLimit: number; 
   category: string; 
+  imageUrl?: string | null;
   yieldDetails?: string; 
   yieldPerSize?: { mini?: number; small?: number; medium?: number; large?: number; };
   lastPurchaseQuantity?: number;
@@ -431,10 +433,10 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
                           isChosen ? 'bg-on-surface border-on-surface' : 'bg-white border-outline/10 hover:border-primary/30'
                         )}
                       >
-                        <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
+                        <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden",
                           isChosen ? 'bg-white/10' : isLow ? 'bg-orange-50' : 'bg-surface-container'
                         )}>
-                          {isChosen ? <CheckCircle2 className="w-5 h-5 text-white" /> : <Package className={cn("w-5 h-5", isLow ? 'text-orange-500' : 'text-secondary')} />}
+                          {isChosen ? <CheckCircle2 className="w-5 h-5 text-white" /> : <SupplyImage supply={s}><Package className={cn("w-5 h-5", isLow ? 'text-orange-500' : 'text-secondary')} /></SupplyImage>}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className={cn("font-black text-sm leading-tight", isChosen ? 'text-white' : 'text-on-surface')}>{s.name}</p>

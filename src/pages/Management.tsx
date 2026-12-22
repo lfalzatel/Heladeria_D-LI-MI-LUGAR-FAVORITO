@@ -63,6 +63,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useHeaderStore } from '../stores/useHeaderStore';
 import SupplyFormModal from '../components/SupplyFormModal';
+import { SupplyImage } from '../components/SupplyImage';
 import MovementDetailModal from '../components/MovementDetailModal';
 import HistoryMovementCard from '../components/HistoryMovementCard';
 import ProductFormModal from '../components/ProductFormModal';
@@ -130,6 +131,7 @@ interface Supply {
     large?: number;
   };
   yieldDetails?: string;
+  imageUrl?: string | null;
   createdAt?: any;
   updatedAt?: any;
 }
@@ -1503,7 +1505,12 @@ export default function Management() {
                                                 </button>
                                               </div>
                                             </div>
-                                            <h4 className="font-bold text-base text-on-surface leading-tight mb-4">{s.name}</h4>
+                                            <div className="flex items-center gap-3 mb-4">
+                                              <div className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center shrink-0 overflow-hidden">
+                                                <SupplyImage supply={s}><Package className="w-5 h-5 text-secondary/40" /></SupplyImage>
+                                              </div>
+                                              <h4 className="font-bold text-base text-on-surface leading-tight min-w-0">{s.name}</h4>
+                                            </div>
                                             
                                             {s.isVirtual ? (
                                               <div className="mt-2 mb-4 p-3 bg-amber-50 rounded-2xl border border-amber-200">

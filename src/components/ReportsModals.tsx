@@ -8,6 +8,7 @@ import {
 import { formatCurrency, cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import MovementDetailModal from './MovementDetailModal';
+import { SupplyImage } from './SupplyImage';
 import { useAuthStore } from '../stores/useAuthStore';
 
 // ── SHARED MODAL WRAPPER ──
@@ -675,11 +676,7 @@ export function StockCriticoModal({ isOpen, onClose, criticalSupplies }: {
                   title="Toca para ir a editar este insumo"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-surface-container flex items-center justify-center flex-shrink-0 overflow-hidden group-hover:scale-105 transition-transform">
-                    {s.imageUrl ? (
-                      <img src={s.imageUrl} alt={s.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <Box className="w-5 h-5 text-secondary/40" />
-                    )}
+                    <SupplyImage supply={s}><Box className="w-5 h-5 text-secondary/40" /></SupplyImage>
                   </div>
                   <div className="flex-1 min-w-0 pr-1">
                     <p className="font-bold text-sm text-on-surface leading-tight break-words group-hover:text-primary transition-colors">
@@ -688,16 +685,15 @@ export function StockCriticoModal({ isOpen, onClose, criticalSupplies }: {
                     <p className="text-[9px] font-black text-secondary uppercase tracking-widest mt-1">
                       {s.category || 'Insumo'}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {/* Debajo del nombre: al lado lo dejaba sin espacio y partía las palabras */}
                     <div className={cn(
-                      'flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider',
+                      'inline-flex items-center gap-1 mt-1.5 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider',
                       isNeg || isCero ? 'bg-red-50 text-red-600 border border-red-200/60' : 'bg-amber-50 text-amber-600 border border-amber-200/60'
                     )}>
                       Stock: {parseFloat(Number(s.currentStock || 0).toFixed(2))} {s.unit ? s.unit : ''}
                     </div>
-                    <ChevronRight className="w-4 h-4 text-secondary/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                   </div>
+                  <ChevronRight className="w-4 h-4 flex-shrink-0 text-secondary/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                 </button>
               );
             })}

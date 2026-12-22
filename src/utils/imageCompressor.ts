@@ -42,6 +42,9 @@ export function compressImage(
           return;
         }
 
+        // JPEG no tiene transparencia: sin este fondo, los PNG recortados quedan negros
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         
         // Comprimir a formato JPEG con la calidad indicada
