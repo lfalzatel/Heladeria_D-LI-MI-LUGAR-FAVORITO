@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { playEventSound } from '../lib/soundEffects';
 import { calculateSaleCostAndProfit, calculateItemCostAndProfit, findMatchingSupply } from '../utils/costCalculator';
 import { localDateStr } from '../utils/dates';
+import { ProductThumb } from './ProductThumb';
 
 function formatDateTime(ts: any) {
   if (!ts) return { date: 'Reciente', time: '—' };
@@ -1315,14 +1316,12 @@ export default function MovementDetailModal({
                               )}
                               <div className="relative flex-shrink-0">
                                  <div className={cn(
-                                   "w-10 h-10 rounded-xl bg-surface-container overflow-hidden flex items-center justify-center border border-outline/5 transition-all",
+                                   "w-12 h-12 rounded-xl bg-surface-container overflow-hidden flex items-center justify-center border border-outline/5 transition-all",
                                    item.prepared && "grayscale"
                                  )}>
-                                    {item.image ? (
-                                      <img src={item.image} alt="" className="w-full h-full object-cover" />
-                                    ) : (
+                                    <ProductThumb item={item} products={activeProducts}>
                                       <IceCream className="w-5 h-5 text-secondary/30" />
-                                    )}
+                                    </ProductThumb>
                                  </div>
                                  <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center font-black text-[9px] shadow-sm ring-2 ring-white">
                                     {item.quantity}
@@ -1363,10 +1362,13 @@ export default function MovementDetailModal({
                              {itemCalc && (
                                <div className="flex flex-col items-end gap-0.5 mt-1">
                                  <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/50">
-                                   Costo: <span className="font-black">{formatCurrency(itemCalc.itemCost)}</span>
+                                   Costo: <span className="font-black">{formatCurrency(-itemCalc.itemCost || 0)}</span>
                                  </span>
-                                 <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/50">
-                                   Ganancia: <span className="font-black">{formatCurrency(itemCalc.itemProfit)}</span>
+                                 <span className={cn(
+                                   "text-[9px] font-bold px-1.5 py-0.5 rounded border",
+                                   itemCalc.itemProfit < 0 ? "text-red-700 bg-red-50 border-red-200/50" : "text-emerald-700 bg-emerald-50 border-emerald-200/50"
+                                 )}>
+                                   {itemCalc.itemProfit < 0 ? 'Pérdida' : 'Ganancia'}: <span className="font-black">{formatCurrency(Math.abs(itemCalc.itemProfit))}</span>
                                  </span>
                                </div>
                              )}
@@ -1451,7 +1453,8 @@ export default function MovementDetailModal({
                    const prodCostOnly = saleMetrics ? Math.max(0, saleMetrics.totalCost - packagingCost) : 0;
                    const hasPackagingSupplies = (data.packagingSupplies && data.packagingSupplies.filter((p: any) => p.quantity > 0).length > 0);
                    const showPackagingCard = saleMetrics && (packagingCost > 0 || hasPackagingSupplies);
-                   const netProfit = saleMetrics ? Math.max(0, Number(data.total || 0) - prodCostOnly - packagingCost) : 0;
+                   const netProfit = Number(data.total || 0) - prodCostOnly - packagingCost;
+                   const finalProfit = !saleMetrics ? 0 : showPackagingCard ? netProfit : saleMetrics.totalProfit;
 
                    return (
                      <div className={cn(
@@ -1498,12 +1501,12 @@ export default function MovementDetailModal({
                             )}
 
                             {/* Tarjeta 4: Ganancia Neta */}
-                            <div className="bg-emerald-600 rounded-3xl p-3.5 sm:p-4 flex flex-col gap-1 shadow-lg shadow-emerald-600/20">
-                               <p className="text-[9px] text-white/70 font-black uppercase tracking-widest leading-none">Ganancia Neta</p>
+                            <div className={cn("rounded-3xl p-3.5 sm:p-4 flex flex-col gap-1 shadow-lg", finalProfit < 0 ? "bg-red-600 shadow-red-600/20" : "bg-emerald-600 shadow-emerald-600/20")}>
+                               <p className="text-[9px] text-white/70 font-black uppercase tracking-widest leading-none">{finalProfit < 0 ? 'Pérdida Neta' : 'Ganancia Neta'}</p>
                                <p className="text-lg sm:text-xl font-headline font-black text-white leading-none mt-1">
-                                 {formatCurrency(showPackagingCard ? netProfit : saleMetrics.totalProfit)}
+                                 {formatCurrency(Math.abs(finalProfit))}
                                </p>
-                               <p className="text-[8px] text-emerald-100/80 font-bold mt-0.5 leading-none">Total − Todos los Costos</p>
+                               <p className="text-[8px] text-white/80 font-bold mt-0.5 leading-none">Total − Todos los Costos</p>
                             </div>
                           </>
                         )}

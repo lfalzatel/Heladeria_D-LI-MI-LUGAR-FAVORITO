@@ -402,10 +402,10 @@ export function SaleCard({
           {isAdminOrOwner && (
             <div className="flex items-center gap-2 mt-2 pt-1.5 border-t border-outline/10 text-[9px] flex-wrap">
               <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/50">
-                Costo: <span className="font-black">{formatCurrency(saleCost)}</span>
+                Costo: <span className="font-black">{formatCurrency(-saleCost || 0)}</span>
               </span>
-              <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/50">
-                Ganancia: <span className="font-black">{formatCurrency(saleProfit)}</span>
+              <span className={cn("font-bold px-2 py-0.5 rounded-md border", saleProfit < 0 ? "text-red-700 bg-red-50 border-red-200/50" : "text-emerald-700 bg-emerald-50 border-emerald-200/50")}>
+                {saleProfit < 0 ? 'Pérdida' : 'Ganancia'}: <span className="font-black">{formatCurrency(Math.abs(saleProfit))}</span>
               </span>
             </div>
           )}
