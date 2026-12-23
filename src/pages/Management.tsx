@@ -1527,25 +1527,7 @@ export default function Management() {
                                                   {s.yieldPerSize.large && <div className="text-center bg-white rounded-lg py-1 border border-emerald-100"><p className="text-[8px] font-bold text-emerald-600">Gde</p><p className="text-[10px] font-black text-emerald-900">{s.yieldPerSize.large}</p></div>}
                                                 </div>
                                               </div>
-                                            ) : s.portionsPerUnit > 0 ? (
-                                              <div className="mt-2 mb-4 p-3 bg-emerald-50/50 rounded-2xl border border-emerald-100 flex items-center justify-between">
-                                                <div>
-                                                  <p className="text-[8px] font-black text-emerald-600 uppercase tracking-tighter mb-0.5">Rendimiento Estándar</p>
-                                                  <p className="text-[10px] font-bold text-emerald-900 leading-tight">1 {s.unit} = {s.portionsPerUnit} uds/porc</p>
-                                                </div>
-                                                {s.lastPurchasePrice > 0 && (
-                                                  <div className="text-right">
-                                                    <p className="text-[8px] font-black text-emerald-600 uppercase tracking-tighter mb-0.5">Costo x Unidad</p>
-                                                    <p className="text-[10px] font-black text-emerald-700 leading-tight">{formatCurrency(s.lastPurchasePrice / s.portionsPerUnit)}</p>
-                                                  </div>
-                                                )}
-                                              </div>
-                                            ) : s.yieldDetails && (
-                                              <div className="mt-2 mb-4 p-3 bg-primary/5 rounded-2xl border border-primary/10">
-                                                <p className="text-[8px] font-black text-primary uppercase tracking-tighter mb-0.5">Rendimiento Estimado (Legado)</p>
-                                                <p className="text-[10px] font-bold text-on-surface leading-tight italic">✨ {s.yieldDetails}</p>
-                                              </div>
-                                            )}
+                                            ) : null}
 
                                             {!s.isVirtual && (
                                                 <div className="flex border-t border-outline/10 pt-4 mt-auto">
@@ -2431,11 +2413,6 @@ export default function Management() {
                   lastRestockDate: purchaseDate,
                   updatedAt: serverTimestamp()
                 };
-                if (item.portions > 0) {
-                  supplyUpdate.portionsPerUnit = item.portions;
-                  supplyUpdate.yieldPerUnit = item.portions; // compatibilidad
-                  supplyUpdate.lastPurchasePortions = item.portions;
-                }
                 batch.update(doc(db, 'supplies', item.supplyId), supplyUpdate);
               }
               
@@ -2462,11 +2439,6 @@ export default function Management() {
                   lastRestockDate: purchaseDate,
                   updatedAt: serverTimestamp()
                 };
-                if (item.portions > 0) {
-                  supplyUpdate.portionsPerUnit = item.portions;
-                  supplyUpdate.yieldPerUnit = item.portions; // compatibilidad
-                  supplyUpdate.lastPurchasePortions = item.portions;
-                }
                 await updateDoc(doc(db, 'supplies', item.supplyId), supplyUpdate);
               }
               toast.success('¡Compra registrada y stock actualizado!');

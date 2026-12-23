@@ -377,7 +377,7 @@ export default function RecipeConfigModal({ isOpen, onClose, product, supplies, 
                       {supply.name}
                     </p>
                     <p className="text-[9px] text-secondary font-black uppercase tracking-tighter opacity-60 truncate">
-                      {supply.category} • {supply.portionsPerUnit || 1} {supply.consumptionUnit || 'por.'}
+                      {supply.category} • {supply.unit}
                     </p>
                   </div>
 

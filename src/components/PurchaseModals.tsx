@@ -5,7 +5,7 @@ import { cn, formatCurrency } from '../lib/utils';
 import { useProvidersStore } from '../stores/useProvidersStore';
 import confetti from 'canvas-confetti';
 import { SupplyImage } from './SupplyImage';
-import { getPriceJump, PriceJump } from '../utils/purchaseAlerts';
+import { getPriceJump, getUnitPriceView, PriceJump } from '../utils/purchaseAlerts';
 
 export interface Supply { 
   id: string; 
@@ -20,16 +20,17 @@ export interface Supply {
   lastPurchaseQuantity?: number;
   lastPurchaseCost?: number;
   lastPurchasePrice?: number;
-  lastPurchasePortions?: number;
-  portionsPerUnit?: number;
 }
-export interface PurchaseItem { supplyId: string; name: string; unit: string; quantity: number; cost: number; portions: number; category: string; }
+export interface PurchaseItem { supplyId: string; name: string; unit: string; quantity: number; cost: number; category: string; }
 export interface PurchaseRecord { id: string; provider: string; items: PurchaseItem[]; total: number; createdAt: any; paymentMethod?: 'Efectivo' | 'Transferencia' | 'Mixto'; splitDetails?: { efectivo: number; transferencia: number; }; }
 
 const PROVIDERS = ['Colacteos', 'Frubana', 'DPA', 'Distribuidora El Heladero', 'Otro'];
 
 function toDate(ts: any): Date | null { if (!ts) return null; if (ts.toDate) return ts.toDate(); return new Date(ts); }
 function fmtDate(ts: any) { const d = toDate(ts); if (!d) return ''; return d.toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+
+// Con decimales en precios pequeños (ej. $ 21,40 por gramo)
+const unitPriceText = (n: number) => formatCurrency(n, n < 1000);
 
 /* ─── PURCHASE DETAIL MODAL ─── */
 export function PurchaseDetailModal({ purchase, onClose, onDelete, onEdit, onEditPaymentMethod }: { purchase: PurchaseRecord | null; onClose: () => void; onDelete?: (id: string) => void; onEdit?: (purchase: PurchaseRecord) => void; onEditPaymentMethod?: (id: string, newMethod: 'Efectivo' | 'Transferencia' | 'Mixto', splitDetails?: {efectivo: number; transferencia: number}) => void }) {
@@ -95,15 +96,14 @@ export function PurchaseDetailModal({ purchase, onClose, onDelete, onEdit, onEdi
                       </div>
                       <p className="font-black text-primary">{formatCurrency(subtotal)}</p>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-outline/5">
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline/5">
                       <div><p className="text-[9px] text-secondary font-black uppercase">Cant. ({item.unit})</p><p className="font-bold text-sm">{item.quantity}</p></div>
                       <div><p className="text-[9px] text-secondary font-black uppercase">Costo Total</p><p className="font-bold text-sm">{formatCurrency(item.cost || 0)}</p></div>
-                      {(item.portions || 0) > 0 && <div><p className="text-[9px] text-secondary font-black uppercase">Porciones</p><p className="font-bold text-sm">{item.portions} uds</p></div>}
                     </div>
-                    {(item.portions || 0) > 0 && (item.cost || 0) > 0 && (
+                    {(item.quantity || 0) > 0 && (item.cost || 0) > 0 && (
                       <div className="mt-2 pt-2 border-t border-outline/5 flex items-center justify-between">
-                        <p className="text-[9px] text-secondary font-black uppercase">Costo por porción</p>
-                        <p className="font-black text-emerald-600 text-sm">{formatCurrency((item.cost || 0) / (item.portions || 1))}</p>
+                        <p className="text-[9px] text-secondary font-black uppercase">Salió {getUnitPriceView(item.unit).label} a</p>
+                        <p className="font-black text-emerald-600 text-sm">{unitPriceText(item.cost / item.quantity * getUnitPriceView(item.unit).factor)}</p>
                       </div>
                     )}
                   </div>
@@ -259,7 +259,6 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
           // Si es un ítem recién seleccionado, pre-cargar su historial o valores por defecto
           const defaultQty = s.lastPurchaseQuantity ?? (s.unit === 'g' || s.unit === 'ml' ? 1000 : 1);
           const defaultCost = s.lastPurchaseCost ?? (s.lastPurchasePrice ? (s.lastPurchasePrice * defaultQty) : 0);
-          const defaultPortions = s.lastPurchasePortions ?? (s.portionsPerUnit ?? 0);
 
           return {
             supplyId: s.id,
@@ -267,7 +266,6 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
             unit: s.unit,
             quantity: defaultQty,
             cost: defaultCost,
-            portions: defaultPortions,
             category: s.category
           };
         });
@@ -281,8 +279,10 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
       
       const updated = { ...i, [field]: val };
       
-      // Si cambia la cantidad, recalcular proporcionalmente el Costo Total
-      if (field === 'quantity') {
+      // Si cambia la cantidad, recalcular proporcionalmente el Costo Total.
+      // Al corregir una compra ya registrada no: lo que se pagó sigue siendo lo mismo
+      const alreadyPaid = purchaseToEdit?.items.some(o => o.supplyId === id);
+      if (field === 'quantity' && !alreadyPaid) {
         const newQty = val;
         const oldQty = i.quantity;
         const supply = supplies.find(s => s.id === id);
@@ -307,11 +307,8 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
   };
 
   const total = items.reduce((acc, i) => acc + i.cost, 0); // Costo ya es el total por item
-  const costPerPortion = (item: PurchaseItem) => item.portions > 0 && item.cost > 0 ? item.cost / item.portions : 0;
 
   const priceJumpOf = (item: PurchaseItem) => getPriceJump(item, supplies, purchaseToEdit?.items);
-  // Con decimales en precios pequeños (ej. $ 21,40 por gramo)
-  const unitPriceText = (n: number) => formatCurrency(n, n < 1000);
 
   const handleFinalConfirm = async () => {
     if (items.length === 0 || total === 0) return;
@@ -632,38 +629,16 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
                             </div>
                           </div>
                           {(() => {
-                            const supply = supplies.find(s => s.id === item.supplyId);
-                            const hasMultipleYields = supply?.yieldPerSize?.mini || supply?.yieldPerSize?.small || supply?.yieldPerSize?.medium || supply?.yieldPerSize?.large;
-
-                            if (hasMultipleYields) {
-                              return (
-                                <div className="col-span-2">
-                                  <p className="text-[9px] text-secondary font-black uppercase tracking-widest mb-1">Rendimiento</p>
-                                  <div className="flex items-center bg-amber-50 rounded-xl px-3 h-9 border border-amber-200">
-                                    <span className="text-xs font-bold text-amber-700">Rendimiento variable (por tamaños) ya configurado en catálogo.</span>
-                                  </div>
-                                </div>
-                              );
-                            }
-
+                            const view = getUnitPriceView(item.unit);
+                            const unitPrice = item.quantity > 0 && item.cost > 0 ? item.cost / item.quantity : 0;
                             return (
-                              <>
-                                {/* Portions */}
-                                <div>
-                                  <p className="text-[9px] text-secondary font-black uppercase tracking-widest mb-1">Porciones / Unidad</p>
-                                  <div className="flex items-center bg-surface-container rounded-xl px-3 h-9 border border-outline/20 focus-within:border-primary transition-all">
-                                    <input type="number" value={item.portions || ''} onChange={e => updateItem(item.supplyId, 'portions', parseFloat(e.target.value) || 0)} placeholder="ej: 80" className="flex-1 bg-transparent text-sm font-black outline-none w-full" />
-                                    <span className="text-secondary text-xs ml-1">uds</span>
-                                  </div>
+                              <div className="col-span-2">
+                                <p className="text-[9px] text-secondary font-black uppercase tracking-widest mb-1">Te sale {view.label} a</p>
+                                <div className={cn("flex items-center justify-between rounded-xl px-3 h-9 border", unitPrice > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-surface-container border-outline/20')}>
+                                  <span className={cn("text-sm font-black", unitPrice > 0 ? 'text-emerald-700' : 'text-secondary')}>{unitPrice > 0 ? unitPriceText(unitPrice * view.factor) : '—'}</span>
+                                  {view.small && unitPrice > 0 && <span className="text-[10px] font-bold text-emerald-700/80">{unitPriceText(unitPrice)} por {view.small}</span>}
                                 </div>
-                                {/* Cost/portion auto-calculated */}
-                                <div>
-                                  <p className="text-[9px] text-secondary font-black uppercase tracking-widest mb-1">Costo / Porción</p>
-                                  <div className={cn("flex items-center rounded-xl px-3 h-9 border", costPerPortion(item) > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-surface-container border-outline/20')}>
-                                    <span className={cn("text-sm font-black", costPerPortion(item) > 0 ? 'text-emerald-700' : 'text-secondary')}>{costPerPortion(item) > 0 ? formatCurrency(costPerPortion(item)) : '—'}</span>
-                                  </div>
-                                </div>
-                              </>
+                              </div>
                             );
                           })()}
                         </div>

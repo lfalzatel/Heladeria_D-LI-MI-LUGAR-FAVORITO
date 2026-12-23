@@ -26,3 +26,17 @@ export function getPriceJump(
   if (price < previous * JUMP && price > previous / JUMP) return null;
   return { supplyId: item.supplyId, name: item.name, unit: item.unit, quantity: item.quantity, price, previous };
 }
+
+/**
+ * Cómo mostrar lo que cuesta un insumo según su unidad: por kilo o litro si se compra
+ * en gramos o mililitros, y si no por cada unidad. `small` es la unidad del precio menudo.
+ */
+export function getUnitPriceView(unit?: string): { label: string; factor: number; small?: string } {
+  const u = (unit || '').trim().toLowerCase();
+  if (['g', 'gr', 'gramos'].includes(u)) return { label: 'el kilo', factor: 1000, small: 'g' };
+  if (['ml', 'mililitros'].includes(u)) return { label: 'el litro', factor: 1000, small: 'mL' };
+  if (['kg', 'kilo', 'kilos'].includes(u)) return { label: 'el kilo', factor: 1 };
+  if (['l', 'lt', 'litro', 'litros'].includes(u)) return { label: 'el litro', factor: 1 };
+  if (['', 'und', 'ud', 'uds', 'unidad', 'unidades'].includes(u)) return { label: 'cada unidad', factor: 1 };
+  return { label: `cada ${u}`, factor: 1 };
+}

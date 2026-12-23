@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPriceJump } from '../../src/utils/purchaseAlerts';
+import { getPriceJump, getUnitPriceView } from '../../src/utils/purchaseAlerts';
 
 const supplies = [{ id: 'q', lastPurchasePrice: 21.4 }, { id: 'nuevo' }];
 const queso = (quantity: number, cost = 107000, supplyId = 'q') => ({ supplyId, name: 'Queso', unit: 'g', quantity, cost });
@@ -22,5 +22,18 @@ describe('alerta de precio al comprar', () => {
     const malo = [{ id: 'q', lastPurchasePrice: 107 }];
     expect(getPriceJump(queso(5000), malo, [queso(1000)])).toBeNull();
     expect(getPriceJump(queso(5000), malo)).not.toBeNull();
+  });
+});
+
+describe('precio que se muestra según la unidad', () => {
+  it('por kilo o litro si se compra en gramos o mililitros', () => {
+    expect(getUnitPriceView('g')).toEqual({ label: 'el kilo', factor: 1000, small: 'g' });
+    expect(getUnitPriceView('mL')).toEqual({ label: 'el litro', factor: 1000, small: 'mL' });
+  });
+  it('por cada unidad en los demás', () => {
+    expect(getUnitPriceView('Unidad')).toEqual({ label: 'cada unidad', factor: 1 });
+    expect(getUnitPriceView('Rollo')).toEqual({ label: 'cada rollo', factor: 1 });
+    expect(getUnitPriceView('kg')).toEqual({ label: 'el kilo', factor: 1 });
+    expect(getUnitPriceView(undefined).label).toBe('cada unidad');
   });
 });
