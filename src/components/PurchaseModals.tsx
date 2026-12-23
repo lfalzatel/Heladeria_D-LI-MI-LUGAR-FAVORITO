@@ -5,6 +5,7 @@ import { cn, formatCurrency } from '../lib/utils';
 import { useProvidersStore } from '../stores/useProvidersStore';
 import confetti from 'canvas-confetti';
 import { SupplyImage } from './SupplyImage';
+import { getPriceJump, PriceJump } from '../utils/purchaseAlerts';
 
 export interface Supply { 
   id: string; 
@@ -308,6 +309,10 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
   const total = items.reduce((acc, i) => acc + i.cost, 0); // Costo ya es el total por item
   const costPerPortion = (item: PurchaseItem) => item.portions > 0 && item.cost > 0 ? item.cost / item.portions : 0;
 
+  const priceJumpOf = (item: PurchaseItem) => getPriceJump(item, supplies, purchaseToEdit?.items);
+  // Con decimales en precios pequeños (ej. $ 21,40 por gramo)
+  const unitPriceText = (n: number) => formatCurrency(n, n < 1000);
+
   const handleFinalConfirm = async () => {
     if (items.length === 0 || total === 0) return;
     if (paymentMethod === 'Mixto' && (splitEfectivo < 0 || splitEfectivo > total)) return;
@@ -329,6 +334,18 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
 
       const ok = window.confirm(
         `⚠️ ADVERTENCIA DE CANTIDAD:\n\nDetectamos insumos con cantidades sospechosamente bajas:\n\n${list}\n\n¿Estás seguro de que deseas registrar solo esos gramos/mililitros y NO Kilos o Litros?\n\n• Si compraste KILOS o LITROS: pulsa CANCELAR y cambia a [Kg] o [L] (o toca la advertencia amarilla en el ítem).\n• Si realmente compraste esa cantidad exacta en gramos/ml: pulsa ACEPTAR.`
+      );
+      if (!ok) return;
+    }
+
+    // Advertencia de precio por unidad muy distinto al de la última compra
+    const priceJumps = items.map(priceJumpOf).filter((j): j is PriceJump => j !== null);
+    if (priceJumps.length > 0) {
+      const list = priceJumps.map(j =>
+        `• ${j.name}: ${j.quantity} ${j.unit} a ${unitPriceText(j.price)} por ${j.unit} (la última vez: ${unitPriceText(j.previous)})`
+      ).join('\n');
+      const ok = window.confirm(
+        `⚠️ REVISA LA CANTIDAD Y EL COSTO:\n\nEl precio cambió mucho frente a la última compra:\n\n${list}\n\n¿Los datos están bien?\n\n• Aceptar: registrar así.\n• Cancelar: volver a corregir.`
       );
       if (!ok) return;
     }
@@ -650,6 +667,17 @@ export function PurchaseModal({ isOpen, onClose, supplies, onConfirm, purchaseTo
                             );
                           })()}
                         </div>
+                        {(() => {
+                          const jump = priceJumpOf(item);
+                          return jump && (
+                            <div className="mb-2 p-2 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                              <p className="text-[10px] text-amber-800 font-bold leading-snug">
+                                Te sale a {unitPriceText(jump.price)} por {jump.unit} y la última vez fue a {unitPriceText(jump.previous)}. ¿Está bien la cantidad?
+                              </p>
+                            </div>
+                          );
+                        })()}
                         <div className="flex items-center justify-end pt-2 border-t border-outline/5">
                           <p className="text-[10px] text-secondary font-bold">Subtotal: <span className="font-black text-on-surface">{formatCurrency(subtotal)}</span></p>
                         </div>
