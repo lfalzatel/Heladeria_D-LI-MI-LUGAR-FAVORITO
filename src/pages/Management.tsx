@@ -70,6 +70,7 @@ import ProductFormModal from '../components/ProductFormModal';
 import CategoryManager from '../components/CategoryManager';
 import { PurchaseModal, PurchaseDetailModal, Supply as SupplyType, PurchaseRecord } from '../components/PurchaseModals';
 import { WasteModal } from '../components/WasteModal';
+import { CHEESE_FIX_FROM, CHEESE_FIX_TO, getCheeseFixes } from '../utils/cheeseCostFix';
 import { generatePurchasesPDF, captureReportImage, generateExpensePDF } from '../utils/pdfGenerator';
 import { generatePurchasesExcel, generateExpenseExcel } from '../utils/excelGenerator';
 import { ExpenseDetailModal, GastoRecord } from '../components/ExpenseDetailModal';
@@ -880,6 +881,45 @@ export default function Management() {
     } catch (error: any) {
       console.error(error);
       toast.error('Error al recalcular puntos: ' + error.message);
+    } finally {
+      setSyncAction(null);
+    }
+  };
+
+  // Corrección puntual de diciembre de 2026 (ver cheeseCostFix.ts); se puede quitar después de usarla
+  const handleFixCheeseCosts = async () => {
+    setSyncAction('cheese');
+    try {
+      const [salesSnap, productsSnap, suppliesSnap] = await Promise.all([
+        getDocs(query(collection(db, 'sales'), where('createdAt', '>=', CHEESE_FIX_FROM), where('createdAt', '<', CHEESE_FIX_TO))),
+        getDocs(collection(db, 'products')),
+        getDocs(collection(db, 'supplies'))
+      ]);
+      const rows = (snap: typeof salesSnap) => snap.docs.map(d => ({ ...d.data(), id: d.id })) as any[];
+      const fixes = getCheeseFixes(rows(salesSnap), rows(productsSnap), rows(suppliesSnap));
+      if (fixes.length === 0) {
+        toast.info('No hay ventas de diciembre por corregir.');
+        return;
+      }
+
+      const sum = (pick: (f: typeof fixes[number]) => number) => formatCurrency(Math.round(fixes.reduce((a, f) => a + pick(f), 0)));
+      const ok = window.confirm(
+        `Se van a corregir ${fixes.length} ventas de diciembre que guardaron el queso a $112 por gramo.\n\n` +
+        `Costo: ${sum(f => f.before.cost)} → ${sum(f => f.after.cost)}\n` +
+        `Ganancia: ${sum(f => f.before.profit)} → ${sum(f => f.after.profit)}\n\n` +
+        `Lo que pagaron los clientes y el stock no cambian. ¿Aplicar la corrección?`
+      );
+      if (!ok) return;
+
+      // Un solo lote: o se corrigen todas o ninguna
+      const batch = writeBatch(db);
+      fixes.forEach(f => batch.update(doc(db, 'sales', f.id), f.update));
+      await batch.commit();
+      toast.success(`Listo: se corrigieron ${fixes.length} ventas.`);
+      setIsSyncModalOpen(false);
+    } catch (error: any) {
+      console.error(error);
+      toast.error('No se corrigió ninguna venta: ' + error.message);
     } finally {
       setSyncAction(null);
     }
@@ -3032,6 +3072,10 @@ export default function Management() {
                   <button onClick={handleDownloadBackup} disabled={!!syncAction} className="w-full py-4 rounded-2xl bg-blue-50 text-blue-600 font-black text-[10px] uppercase tracking-widest hover:bg-blue-100 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2">
                     {syncAction === 'backup' ? <div className="w-4 h-4 border-2 border-blue-300 border-t-blue-600 rounded-full animate-spin" /> : <Download className="w-4 h-4" />}
                     Descargar Copia de Seguridad
+                  </button>
+                  <button onClick={handleFixCheeseCosts} disabled={!!syncAction} className="w-full py-4 rounded-2xl bg-amber-50 text-amber-700 font-black text-[10px] uppercase tracking-widest hover:bg-amber-100 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2">
+                    {syncAction === 'cheese' ? <div className="w-4 h-4 border-2 border-amber-300 border-t-amber-700 rounded-full animate-spin" /> : <TrendingUp className="w-4 h-4" />}
+                    Corregir Queso de Diciembre
                   </button>
                   <button onClick={handleRecalculatePoints} disabled={!!syncAction} className="w-full py-4 rounded-2xl bg-fuchsia-50 text-fuchsia-600 font-black text-[10px] uppercase tracking-widest hover:bg-fuchsia-100 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2">
                     {syncAction === 'points' ? <div className="w-4 h-4 border-2 border-fuchsia-300 border-t-fuchsia-600 rounded-full animate-spin" /> : <Star className="w-4 h-4 fill-fuchsia-600" />}
